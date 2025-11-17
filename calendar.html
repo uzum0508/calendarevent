@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Календар танцювальних заходів</title>
+  <style>
+    :root{--bg:#0f1720;--card:#0b1220;--muted:#9aa4b2;--accent:#4f46e5}
+    html,body{height:100%;margin:0}
+    body{font-family:Inter, Roboto, Arial, sans-serif;background:linear-gradient(180deg,#071226 0%,#081423 100%);display:flex;align-items:center;justify-content:center;padding:24px;color:#e6eef8}
+    .wrap{width:100%;max-width:1100px;background:rgba(255,255,255,0.02);border-radius:14px;padding:18px;box-shadow:0 6px 30px rgba(2,6,23,0.6);border:1px solid rgba(255,255,255,0.03)}
+    header{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+    header h1{font-size:18px;margin:0;font-weight:600}
+    .controls{margin-left:auto;display:flex;gap:8px;align-items:center}
+    .btn{background:transparent;border:1px solid rgba(255,255,255,0.06);padding:8px 10px;border-radius:8px;color:inherit;font-size:14px;cursor:pointer}
+    .btn[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 4px 18px rgba(79,70,229,0.12)}
+    .frame-holder{position:relative;padding-top:66%;height:0;overflow:hidden;border-radius:10px;border:1px solid rgba(255,255,255,0.03)}
+    iframe{position:absolute;top:0;left:0;width:100%;height:100%;border:0}
+    .footer{margin-top:12px;font-size:13px;color:var(--muted);display:flex;justify-content:space-between;align-items:center}
+    a.link{color:inherit;text-decoration:underline}
+    @media (max-width:520px){header h1{font-size:15px}.controls{gap:6px;flex-wrap:wrap}.btn{padding:6px 10px;font-size:13px}.wrap{padding:12px}.frame-holder{padding-top:130%}.footer{flex-direction:column;gap:6px;text-align:center}}.controls{gap:6px}.btn{padding:7px 8px;font-size:13px}}
+  </style>
+</head>
+<body>
+  <div class="wrap" role="main">
+    <header>
+      <h1>Календар танцювальних заходів</h1>
+      <!-- <div class="controls" role="toolbar" aria-label="Кнопки просмотра календаря">
+        <button class="btn" id="monthBtn" aria-pressed="true">Месяц</button>
+        <button class="btn" id="weekBtn" aria-pressed="false">Неделя</button>
+        <button class="btn" id="agendaBtn" aria-pressed="false">Список</button>
+        <button class="btn" id="fullscreenBtn" title="Открыть календарь в новом окне">Открыть</button>
+      </div> -->
+    </header>
+
+    <div class="frame-holder" id="frameHolder">
+      <!-- Вставляем iframe Google Calendar. -->
+      <iframe id="gcalFrame" src="https://calendar.google.com/calendar/embed?height=600&wkst=1&ctz=Europe%2FKyiv&showPrint=0&src=ZjdiOGNiYzlkOTM0YjkwYzRjZDFmMzkyMTdmMTRmYTA3MmEwNWJiMzIwZmE2ZWQyOWU1OTBiNzQxNTg3NDM2OUBncm91cC5jYWxlbmRhci5nb29nbGUuY29t&color=%23d50000" style="border:solid 1px rgba(255,255,255,0.06);" loading="lazy" title="Google Calendar — Календарь мероприятий"></iframe>
+    </div>
+
+    <div class="footer">
+      <div><strong>Europe/Kyiv</strong></div>
+      <div>Тут зібрані всі танцювальні заходи.</div>
+    </div>
+  </div>
+
+  <script>
+    // Исходный src (вставлен вами). Если нужно поменять календарь — замените значение calendarSrc.
+    const calendarSrc = 'ZjdiOGNiYzlkOTM0YjkwYzRjZDFmMzkyMTdmMTRmYTA3MmEwNWJiMzIwZmE2ZWQyOWU1OTBiNzQxNTg3NDM2OUBncm91cC5jYWxlbmRhci5nb29nbGUuY29t';
+
+    const frame = document.getElementById('gcalFrame');
+    const monthBtn = document.getElementById('monthBtn');
+    const weekBtn = document.getElementById('weekBtn');
+    const agendaBtn = document.getElementById('agendaBtn');
+    const fullscreenBtn = document.getElementById('fullscreenBtn');
+
+    function buildSrc(view){
+      // view: month, week, agenda
+      const base = 'https://calendar.google.com/calendar/embed?';
+      const params = new URLSearchParams({
+        height: '600',
+        wkst: '1',
+        ctz: 'Europe/Kyiv',
+        showPrint: '0',
+        src: calendarSrc,
+        color: '#d50000'
+      });
+      if(view) params.set('mode', view);
+      return base + params.toString();
+    }
+
+    function setView(view){
+      frame.src = buildSrc(view);
+      // aria-pressed handling
+      monthBtn.setAttribute('aria-pressed', view === 'month');
+      weekBtn.setAttribute('aria-pressed', view === 'week');
+      agendaBtn.setAttribute('aria-pressed', view === 'AGENDA');
+    }
+
+    monthBtn.addEventListener('click', ()=> setView('month'));
+    weekBtn.addEventListener('click', ()=> setView('week'));
+    agendaBtn.addEventListener('click', ()=> setView('AGENDA'));
+
+    fullscreenBtn.addEventListener('click', ()=>{
+      // откроем в новой вкладке — полезно для печати / полного экрана
+      window.open(frame.src, '_blank', 'noopener');
+    });
+
+    // Подгонка размера iframe под высоту окна (для больших экранов)
+    function adjustHeight(){
+      const holder = document.getElementById('frameHolder');
+      const headerHeight = holder.previousElementSibling.getBoundingClientRect().height + 60;
+      const maxHeight = window.innerHeight - headerHeight - 80;
+      holder.style.paddingTop = Math.max(480, Math.min(maxHeight, 900)) / window.innerWidth * 100 + '%';
+    }
+    window.addEventListener('resize', adjustHeight);
+    adjustHeight();
+
+    // Изначальный вид — месяц
+    setView('month');
+  </script>
+</body>
+</html>
